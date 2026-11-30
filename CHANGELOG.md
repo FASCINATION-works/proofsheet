@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
 - Add `images` for logos, watermarks, and other artwork Proofsheet did not capture, read from a local path, downloaded from a URL, or downloaded from an `<img>` selected on any webpage
 - Draw them in compositions with `image:` layers, which take the same crop, resize, radius, rotation, and shadow options as `shot:` layers
 
