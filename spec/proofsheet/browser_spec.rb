@@ -30,6 +30,26 @@ RSpec.describe Proofsheet::Browser do
       .to raise_error(Proofsheet::Error, /selected <div>, expected <img>/)
   end
 
+  it "clicks the button inside a banner that is showing" do
+    allow(session).to receive(:evaluate_script).with(described_class::LOADED).and_return(true)
+    allow(session).to receive(:has_css?).with(".banner", wait: 0).and_return(true)
+    allow(session).to receive(:within).with(".banner").and_yield
+    allow(session).to receive(:click_button)
+    allow(session).to receive(:assert_no_selector)
+
+    browser.dismiss(".banner", "No thanks")
+
+    expect(session).to have_received(:click_button).with("No thanks")
+    expect(session).to have_received(:assert_no_selector).with(".banner")
+  end
+
+  it "does nothing when the banner is not showing" do
+    allow(session).to receive(:evaluate_script).with(described_class::LOADED).and_return(true)
+    allow(session).to receive(:has_css?).with(".banner", wait: 0).and_return(false)
+
+    expect { browser.dismiss(".banner", "No thanks") }.not_to raise_error
+  end
+
   it "refuses an image without a source" do
     allow(node).to receive(:tag_name).and_return("img")
     allow(session).to receive(:evaluate_script).and_return("")

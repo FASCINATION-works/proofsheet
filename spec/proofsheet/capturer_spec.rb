@@ -47,6 +47,80 @@ RSpec.describe Proofsheet::Capturer do
     end
   end
 
+  it "hovers after the element is measured, so scrolling it into view cannot dismiss the hover" do
+    require "vips"
+    subject = manifest("shots" => { "chart" => {
+                         "path" => "/dashboard", "hover" => ".bar", "hovered_wait_for" => ".tooltip",
+                         "clip" => { "selector" => ".chart" }
+                       } })
+    png = Vips::Image.black(1440, 900).write_to_buffer(".png")
+
+    expect(browser).to receive(:rect_for).ordered
+                                         .and_return({ "x" => 0, "y" => 0, "width" => 10, "height" => 10 })
+    expect(browser).to receive(:hover).with(".bar", wait_for: ".tooltip").ordered
+    expect(browser).to receive(:screenshot_png).ordered.and_return(png)
+
+    Dir.mktmpdir do |dir|
+      described_class.new(manifest: subject, host: "https://example.test", root: dir,
+                          browser_class: browser_class, out: StringIO.new).capture
+    end
+  end
+
+  it "hovers before capturing an unclipped shot" do
+    subject = manifest("shots" => { "menu" => { "path" => "/home", "hover" => "nav" } })
+
+    expect(browser).to receive(:hover).with("nav", wait_for: nil).ordered
+    expect(browser).to receive(:screenshot_png).ordered.and_return("PNG")
+
+    Dir.mktmpdir do |dir|
+      described_class.new(manifest: subject, host: "https://example.test", root: dir,
+                          browser_class: browser_class, out: StringIO.new).capture
+    end
+  end
+
+  it "keeps only the top of a clip taller than its max_height" do
+    require "vips"
+    subject = manifest("shots" => { "main" => {
+                         "path" => "/home", "clip" => { "selector" => "main", "max_height" => 300 }
+                       } })
+    allow(browser).to receive(:rect_for).with("main", margin: 0, max_height: 300)
+                                        .and_return({ "x" => 0, "y" => 100, "width" => 500, "height" => 2000 })
+    allow(browser).to receive(:screenshot_png).and_return(Vips::Image.black(1440, 900).write_to_buffer(".png"))
+
+    Dir.mktmpdir do |dir|
+      described_class.new(manifest: subject, host: "https://example.test", root: dir,
+                          browser_class: browser_class, out: StringIO.new).capture
+      image = Vips::Image.new_from_file(File.join(dir, "shots/main.png"))
+
+      expect([image.width, image.height]).to eq([500, 300])
+    end
+  end
+
+  it "waits for the selector a click reveals" do
+    subject = manifest("shots" => { "tab" => { "path" => "/home", "click" => ".tab", "clicked_wait_for" => ".panel" } })
+
+    expect(browser).to receive(:click).with(".tab", wait_for: ".panel")
+
+    Dir.mktmpdir do |dir|
+      described_class.new(manifest: subject, host: "https://example.test", root: dir,
+                          browser_class: browser_class, out: StringIO.new).capture
+    end
+  end
+
+  it "scrolls a frame to its target before the element is captured" do
+    subject = manifest("shots" => { "report" => {
+                         "path" => "/report", "frame" => "iframe", "frame_scroll_to" => "#seo"
+                       } })
+
+    expect(browser).to receive(:scroll_frame).with("iframe", to: "#seo").ordered
+    expect(browser).to receive(:screenshot_png).ordered.and_return("PNG")
+
+    Dir.mktmpdir do |dir|
+      described_class.new(manifest: subject, host: "https://example.test", root: dir,
+                          browser_class: browser_class, out: StringIO.new).capture
+    end
+  end
+
   it "resolves a path with manifest JavaScript before capturing" do
     subject = manifest("shots" => { "report" => {
                          "path" => "/reports", "path_script" => "document.querySelector('a').pathname",
@@ -56,6 +130,63 @@ RSpec.describe Proofsheet::Capturer do
 
     expect(browser).to receive(:visit).with("/reports", wait_for: nil).ordered
     expect(browser).to receive(:visit).with("/reports/42", wait_for: "iframe").ordered
+
+    Dir.mktmpdir do |dir|
+      described_class.new(manifest: subject, host: "https://example.test", root: dir,
+                          browser_class: browser_class, out: StringIO.new).capture
+    end
+  end
+
+  it "opens one browser per viewport and scale" do
+    subject = manifest("shots" => {
+                         "desktop" => { "path" => "/" },
+                         "mobile" => { "path" => "/", "viewport" => [412, 1200], "scale" => 2 }
+                       })
+
+    Dir.mktmpdir do |dir|
+      described_class.new(manifest: subject, host: "https://example.test", root: dir,
+                          browser_class: browser_class, out: StringIO.new).capture
+    end
+
+    expect(browser_class).to have_received(:new).with(host: "https://example.test", viewport: [1440, 900], scale: 1)
+    expect(browser_class).to have_received(:new).with(host: "https://example.test", viewport: [412, 1200], scale: 2)
+    expect(browser).to have_received(:quit).twice
+  end
+
+  it "crops a scaled shot in device pixels and writes it as webp to the shot's output directory" do
+    require "vips"
+    subject = manifest("shots" => { "hero" => {
+                         "path" => "/", "viewport" => [400, 300], "scale" => 2, "format" => "webp",
+                         "quality" => 75, "output_dir" => "marketing", "clip" => { "selector" => "main" }
+                       } })
+    allow(browser).to receive_messages(rect_for: { "x" => 10, "y" => 20, "width" => 100, "height" => 50 },
+                                       screenshot_png: Vips::Image.black(800, 600).write_to_buffer(".png"))
+
+    Dir.mktmpdir do |dir|
+      described_class.new(manifest: subject, host: "https://example.test", root: dir,
+                          browser_class: browser_class, out: StringIO.new).capture
+      image = Vips::Image.new_from_file(File.join(dir, "marketing/hero.webp"))
+
+      expect([image.width, image.height]).to eq([200, 100])
+    end
+  end
+
+  it "refuses a screenshot that is not at the shot's scale" do
+    require "vips"
+    subject = manifest("shots" => { "hero" => { "path" => "/", "scale" => 2, "format" => "webp" } })
+    allow(browser).to receive(:screenshot_png).and_return(Vips::Image.black(1440, 900).write_to_buffer(".png"))
+
+    expect do
+      described_class.new(manifest: subject, host: "https://example.test",
+                          browser_class: browser_class, out: StringIO.new).capture
+    end.to raise_error(Proofsheet::Error, /captured 1440px wide but expected 2880px/)
+  end
+
+  it "dismisses the configured banner when each browser opens" do
+    subject = manifest("dismiss" => { "selector" => ".consent-banner", "button" => "No thanks" })
+
+    expect(browser).to receive(:dismiss).with(".consent-banner", "No thanks").ordered
+    expect(browser).to receive(:visit).with("/home", wait_for: nil).ordered
 
     Dir.mktmpdir do |dir|
       described_class.new(manifest: subject, host: "https://example.test", root: dir,

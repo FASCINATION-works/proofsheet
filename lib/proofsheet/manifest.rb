@@ -4,20 +4,8 @@ require "yaml"
 
 module Proofsheet
   class Manifest
-    ClipSpec = Data.define(:selector, :full_width, :padding)
-    Expectation = Data.define(:selector, :text)
     Login = Data.define(:path, :username_field, :password_field, :submit, :expectation)
-
-    Shot = Data.define(:name, :path_template, :wait_for, :click, :clip, :expectation,
-                       :path_script, :resolved_wait_for) do
-      def clip?
-        !clip.nil?
-      end
-
-      def filename
-        "#{name}.png"
-      end
-    end
+    Dismissal = Data.define(:selector, :button)
 
     DEFAULT_PATH = "proofsheet.yml"
 
@@ -52,6 +40,14 @@ module Proofsheet
       defaults.fetch("output_dir", "screenshots")
     end
 
+    def scale
+      defaults.fetch("scale", 1)
+    end
+
+    def format
+      defaults.fetch("format", "png")
+    end
+
     def credentials
       @data.fetch("credentials")
     end
@@ -62,7 +58,16 @@ module Proofsheet
 
       Login.new(path: raw.fetch("path"), username_field: raw.fetch("username_field"),
                 password_field: raw.fetch("password_field"), submit: raw.fetch("submit"),
-                expectation: expectation(raw["expect"]))
+                expectation: ShotConfig.expectation(raw["expect"]))
+    end
+
+    def dismiss
+      raw = @data["dismiss"]
+      return if raw.nil?
+
+      Dismissal.new(selector: raw.fetch("selector"), button: raw.fetch("button"))
+    rescue KeyError => e
+      raise Error, "dismiss: #{e.message} in #{@path}"
     end
 
     def names
@@ -78,7 +83,10 @@ module Proofsheet
     def image(name) = image_config.fetch(name)
 
     def layer_path(layer)
-      return File.join(output_dir, "#{layer.shot}.png") if layer.shot
+      if layer.shot
+        source = shot(layer.shot)
+        return File.join(source.output_dir, source.filename)
+      end
 
       source = image(layer.image)
       source.local? ? source.path : File.join(output_dir, source.filename)
@@ -90,16 +98,7 @@ module Proofsheet
       composition_config.fetch(name)
     end
 
-    def shot(name)
-      raw = shot_data[name]
-      raise Error, "unknown shot #{name.inspect} — known shots: #{names.join(", ")}" if raw.nil?
-
-      Shot.new(name: name, path_template: raw.fetch("path"), wait_for: raw["wait_for"],
-               click: raw["click"], clip: clip_spec(raw["clip"]), expectation: expectation(raw["expect"]),
-               path_script: raw["path_script"], resolved_wait_for: raw["resolved_wait_for"])
-    rescue KeyError => e
-      raise Error, "#{name}: #{e.message} in #{@path}"
-    end
+    def shot(name) = shot_config.fetch(name)
 
     def path_for(shot)
       shot.path_template.gsub(/%\{(\w+)\}/) do
@@ -119,17 +118,10 @@ module Proofsheet
       @data.fetch("defaults", {})
     end
 
-    def clip_spec(raw)
-      return if raw.nil?
-
-      ClipSpec.new(selector: raw.fetch("selector"), full_width: raw.fetch("full_width", false),
-                   padding: raw.fetch("padding", 0))
-    end
-
-    def expectation(raw)
-      return if raw.nil?
-
-      Expectation.new(selector: raw.fetch("selector"), text: raw.fetch("text"))
+    def shot_config
+      @shot_config ||= ShotConfig.new(shot_data, path: @path,
+                                                 defaults: { viewport: viewport, scale: scale, format: format,
+                                                             output_dir: output_dir })
     end
 
     def targets

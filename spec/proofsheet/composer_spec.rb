@@ -7,7 +7,7 @@ RSpec.describe Proofsheet::Composer do
   def manifest(compositions, images = {})
     Proofsheet::Manifest.new({
                                "defaults" => { "output_dir" => "screenshots" },
-                               "shots" => {},
+                               "shots" => { "card" => { "path" => "/card" } },
                                "images" => images,
                                "compositions" => compositions
                              })
