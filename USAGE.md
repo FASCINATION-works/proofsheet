@@ -356,6 +356,7 @@ The banner is dismissed once per browser, so the site has to remember the choice
 | `clicked_wait_for` | String | No | Selector to wait for after clicking, such as a panel the click opens. |
 | `hover` | String | No | CSS selector of an element to hover over just before taking the screenshot, after any `clip` element has been scrolled into view. |
 | `hovered_wait_for` | String | No | Selector to wait for after hovering, such as a tooltip. |
+| `scroll_to` | String | No | CSS selector of an element to scroll to the top of the page before capturing. A `clip` element is still scrolled into view if it is not already visible. |
 | `frame` | String | No | CSS selector of an iframe to scroll with `frame_scroll_to`. |
 | `frame_scroll_to` | String | No | CSS selector of an element inside `frame` to scroll to the top of the frame before capturing. |
 | `clip` | Mapping | No | Crop the screenshot to an element bounding box (see [Clip](#clip)). |

@@ -30,16 +30,17 @@ RSpec.describe Proofsheet::Manifest do
     expect(shot.expectation).to have_attributes(selector: ".account", text: "Example Co")
   end
 
-  it "reads the click, hover and frame scroll interactions" do
+  it "reads the click, hover and scroll interactions" do
     subject = manifest("shots" => { "chart" => {
                          "path" => "/report", "click" => ".tab", "clicked_wait_for" => ".panel",
-                         "hover" => ".bar", "hovered_wait_for" => ".tooltip",
+                         "hover" => ".bar", "hovered_wait_for" => ".tooltip", "scroll_to" => "#pricing",
                          "frame" => "iframe", "frame_scroll_to" => "#seo"
                        } })
 
     expect(subject.shot("chart")).to have_attributes(click: ".tab", clicked_wait_for: ".panel",
                                                      hover: ".bar", hovered_wait_for: ".tooltip",
-                                                     frame: "iframe", frame_scroll_to: "#seo")
+                                                     scroll_to: "#pricing", frame: "iframe",
+                                                     frame_scroll_to: "#seo")
   end
 
   it "reads a clip's maximum height" do

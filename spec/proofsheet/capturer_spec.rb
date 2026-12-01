@@ -107,6 +107,18 @@ RSpec.describe Proofsheet::Capturer do
     end
   end
 
+  it "scrolls the page to its target before capturing" do
+    subject = manifest("shots" => { "pricing" => { "path" => "/", "scroll_to" => "#pricing" } })
+
+    expect(browser).to receive(:scroll_to).with("#pricing").ordered
+    expect(browser).to receive(:screenshot_png).ordered.and_return("PNG")
+
+    Dir.mktmpdir do |dir|
+      described_class.new(manifest: subject, host: "https://example.test", root: dir,
+                          browser_class: browser_class, out: StringIO.new).capture
+    end
+  end
+
   it "scrolls a frame to its target before the element is captured" do
     subject = manifest("shots" => { "report" => {
                          "path" => "/report", "frame" => "iframe", "frame_scroll_to" => "#seo"

@@ -99,11 +99,13 @@ module Proofsheet
       sleep SETTLE_TIME
     end
 
-    def scroll_frame(frame, to:)
-      @session.within_frame(@session.find(frame)) do
-        @session.find(to).execute_script("this.scrollIntoView({block: 'start'})")
-      end
+    def scroll_to(selector)
+      @session.find(selector).execute_script("this.scrollIntoView({block: 'start'})")
       sleep SETTLE_TIME
+    end
+
+    def scroll_frame(frame, to:)
+      @session.within_frame(@session.find(frame)) { scroll_to(to) }
     end
 
     def evaluate(script) = @session.evaluate_script(script)

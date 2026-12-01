@@ -103,6 +103,7 @@ module Proofsheet
 
     def interact(shot)
       @browser.click(shot.click, wait_for: shot.clicked_wait_for) if shot.click
+      @browser.scroll_to(shot.scroll_to) if shot.scroll_to
       @browser.scroll_frame(shot.frame, to: shot.frame_scroll_to) if shot.frame_scroll_to
     end
 
