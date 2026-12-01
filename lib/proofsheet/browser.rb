@@ -99,13 +99,15 @@ module Proofsheet
       sleep SETTLE_TIME
     end
 
-    def scroll_to(selector)
-      @session.find(selector).execute_script("this.scrollIntoView({block: 'start'})")
+    # Scrolls an element to the top, then by a number of pixels (negative scrolls up).
+    def scroll(to: nil, by: nil)
+      @session.find(to).execute_script("this.scrollIntoView({block: 'start'})") if to
+      @session.execute_script("window.scrollBy(0, arguments[0])", by) if by
       sleep SETTLE_TIME
     end
 
-    def scroll_frame(frame, to:)
-      @session.within_frame(@session.find(frame)) { scroll_to(to) }
+    def scroll_frame(frame, to: nil, by: nil)
+      @session.within_frame(@session.find(frame)) { scroll(to: to, by: by) }
     end
 
     def evaluate(script) = @session.evaluate_script(script)

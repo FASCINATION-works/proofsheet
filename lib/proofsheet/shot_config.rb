@@ -3,16 +3,16 @@
 module Proofsheet
   class ShotConfig
     FORMATS = %w[png webp].freeze
-    OPTIONAL = %w[wait_for click clicked_wait_for hover hovered_wait_for scroll_to frame frame_scroll_to path_script
-                  resolved_wait_for quality].freeze
+    OPTIONAL = %w[wait_for click clicked_wait_for hover hovered_wait_for scroll_to scroll_by frame
+                  frame_scroll_to frame_scroll_by path_script resolved_wait_for quality].freeze
     OUTPUT_SETTINGS = %w[viewport scale format output_dir].freeze
 
     ClipSpec = Data.define(:selector, :full_width, :padding, :max_height)
     Expectation = Data.define(:selector, :text)
 
     Shot = Data.define(:name, :path_template, :wait_for, :click, :clicked_wait_for, :hover, :hovered_wait_for,
-                       :scroll_to, :frame, :frame_scroll_to, :clip, :expectation, :path_script, :resolved_wait_for,
-                       :viewport, :scale, :format, :quality, :output_dir) do
+                       :scroll_to, :scroll_by, :frame, :frame_scroll_to, :frame_scroll_by, :clip, :expectation,
+                       :path_script, :resolved_wait_for, :viewport, :scale, :format, :quality, :output_dir) do
       def clip?
         !clip.nil?
       end

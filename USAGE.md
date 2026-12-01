@@ -357,8 +357,10 @@ The banner is dismissed once per browser, so the site has to remember the choice
 | `hover` | String | No | CSS selector of an element to hover over just before taking the screenshot, after any `clip` element has been scrolled into view. |
 | `hovered_wait_for` | String | No | Selector to wait for after hovering, such as a tooltip. |
 | `scroll_to` | String | No | CSS selector of an element to scroll to the top of the page before capturing. A `clip` element is still scrolled into view if it is not already visible. |
-| `frame` | String | No | CSS selector of an iframe to scroll with `frame_scroll_to`. |
+| `scroll_by` | Integer | No | Pixels to scroll the page down (negative scrolls up) before capturing, after any `scroll_to`. |
+| `frame` | String | No | CSS selector of an iframe to scroll with `frame_scroll_to` or `frame_scroll_by`. |
 | `frame_scroll_to` | String | No | CSS selector of an element inside `frame` to scroll to the top of the frame before capturing. |
+| `frame_scroll_by` | Integer | No | Pixels to scroll `frame` down (negative scrolls up) before capturing, after any `frame_scroll_to`. |
 | `clip` | Mapping | No | Crop the screenshot to an element bounding box (see [Clip](#clip)). |
 | `expect` | Mapping | No | Verify text presence: `{ selector: "...", text: "..." }`. |
 | `path_script` | String | No | JavaScript expression evaluated in the browser returning a relative path. Useful for dynamic URLs. |

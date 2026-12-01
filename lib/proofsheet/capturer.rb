@@ -103,8 +103,10 @@ module Proofsheet
 
     def interact(shot)
       @browser.click(shot.click, wait_for: shot.clicked_wait_for) if shot.click
-      @browser.scroll_to(shot.scroll_to) if shot.scroll_to
-      @browser.scroll_frame(shot.frame, to: shot.frame_scroll_to) if shot.frame_scroll_to
+      @browser.scroll(to: shot.scroll_to, by: shot.scroll_by) if shot.scroll_to || shot.scroll_by
+      return unless shot.frame_scroll_to || shot.frame_scroll_by
+
+      @browser.scroll_frame(shot.frame, to: shot.frame_scroll_to, by: shot.frame_scroll_by)
     end
 
     def resolve_path(shot)

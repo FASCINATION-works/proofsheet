@@ -34,13 +34,14 @@ RSpec.describe Proofsheet::Manifest do
     subject = manifest("shots" => { "chart" => {
                          "path" => "/report", "click" => ".tab", "clicked_wait_for" => ".panel",
                          "hover" => ".bar", "hovered_wait_for" => ".tooltip", "scroll_to" => "#pricing",
-                         "frame" => "iframe", "frame_scroll_to" => "#seo"
+                         "scroll_by" => -40, "frame" => "iframe", "frame_scroll_to" => "#seo",
+                         "frame_scroll_by" => 120
                        } })
 
     expect(subject.shot("chart")).to have_attributes(click: ".tab", clicked_wait_for: ".panel",
                                                      hover: ".bar", hovered_wait_for: ".tooltip",
-                                                     scroll_to: "#pricing", frame: "iframe",
-                                                     frame_scroll_to: "#seo")
+                                                     scroll_to: "#pricing", scroll_by: -40, frame: "iframe",
+                                                     frame_scroll_to: "#seo", frame_scroll_by: 120)
   end
 
   it "reads a clip's maximum height" do

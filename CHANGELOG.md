@@ -1,7 +1,7 @@
 ## [Unreleased]
 
 - Add `hover` and `hovered_wait_for` to hover over an element, such as a chart showing a tooltip, before a shot is taken
-- Add `scroll_to` to scroll the page to an element, and `frame` and `frame_scroll_to` to scroll an iframe to an element, before a shot is taken
+- Add `scroll_to` and `scroll_by` to scroll the page to an element or by a number of pixels, and `frame`, `frame_scroll_to`, and `frame_scroll_by` to do the same inside an iframe, before a shot is taken
 - Add `clicked_wait_for` to wait for what a `click` reveals
 - Add `max_height` to clips to keep only the top of a tall element
 - Add `scale` and `format` (`png` or `webp`) defaults, which a shot can override along with `viewport`, `quality`, and `output_dir`

@@ -110,7 +110,22 @@ RSpec.describe Proofsheet::Capturer do
   it "scrolls the page to its target before capturing" do
     subject = manifest("shots" => { "pricing" => { "path" => "/", "scroll_to" => "#pricing" } })
 
-    expect(browser).to receive(:scroll_to).with("#pricing").ordered
+    expect(browser).to receive(:scroll).with(to: "#pricing", by: nil).ordered
+    expect(browser).to receive(:screenshot_png).ordered.and_return("PNG")
+
+    Dir.mktmpdir do |dir|
+      described_class.new(manifest: subject, host: "https://example.test", root: dir,
+                          browser_class: browser_class, out: StringIO.new).capture
+    end
+  end
+
+  it "scrolls the page and a frame by a number of pixels" do
+    subject = manifest("shots" => { "report" => {
+                         "path" => "/report", "scroll_by" => 200, "frame" => "iframe", "frame_scroll_by" => -50
+                       } })
+
+    expect(browser).to receive(:scroll).with(to: nil, by: 200).ordered
+    expect(browser).to receive(:scroll_frame).with("iframe", to: nil, by: -50).ordered
     expect(browser).to receive(:screenshot_png).ordered.and_return("PNG")
 
     Dir.mktmpdir do |dir|
@@ -124,7 +139,7 @@ RSpec.describe Proofsheet::Capturer do
                          "path" => "/report", "frame" => "iframe", "frame_scroll_to" => "#seo"
                        } })
 
-    expect(browser).to receive(:scroll_frame).with("iframe", to: "#seo").ordered
+    expect(browser).to receive(:scroll_frame).with("iframe", to: "#seo", by: nil).ordered
     expect(browser).to receive(:screenshot_png).ordered.and_return("PNG")
 
     Dir.mktmpdir do |dir|
