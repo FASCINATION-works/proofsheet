@@ -101,8 +101,8 @@ module Proofsheet
 
     # Scrolls an element to the top, then by a number of pixels (negative scrolls up).
     def scroll(to: nil, by: nil)
-      @session.find(to).execute_script("this.scrollIntoView({block: 'start'})") if to
-      @session.execute_script("window.scrollBy(0, arguments[0])", by) if by
+      @session.find(to).execute_script("this.scrollIntoView({block: 'start', behavior: 'instant'})") if to
+      @session.execute_script("window.scrollBy({top: arguments[0], behavior: 'instant'})", by) if by
       sleep SETTLE_TIME
     end
 

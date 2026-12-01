@@ -50,6 +50,19 @@ RSpec.describe Proofsheet::Browser do
     expect { browser.dismiss(".banner", "No thanks") }.not_to raise_error
   end
 
+  it "scrolls instantly, so a page with smooth scrolling is not captured mid-scroll" do
+    allow(session).to receive(:find).with("#pricing").and_return(node)
+    allow(node).to receive(:execute_script)
+    allow(session).to receive(:execute_script)
+    allow(browser).to receive(:sleep)
+
+    browser.scroll(to: "#pricing", by: -100)
+
+    expect(node).to have_received(:execute_script).with("this.scrollIntoView({block: 'start', behavior: 'instant'})")
+    expect(session).to have_received(:execute_script)
+      .with("window.scrollBy({top: arguments[0], behavior: 'instant'})", -100)
+  end
+
   it "refuses an image without a source" do
     allow(node).to receive(:tag_name).and_return("img")
     allow(session).to receive(:evaluate_script).and_return("")
