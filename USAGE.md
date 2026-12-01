@@ -297,6 +297,7 @@ The table below documents every configuration key available in Proofsheet manife
 | `targets` | Mapping | No | Key-value dictionary used for dynamic variable substitution (`%{key}`) in shot paths. |
 | `credentials` | Mapping | If `login` is set | Credential resolution sources (see [Credentials](#credentials)). |
 | `login` | Mapping | No | Automated authentication form configuration (see [Login](#login)). |
+| `dismiss` | Mapping | No | A banner, such as a cookie consent banner, to close after each browser opens and signs in (see [Dismiss](#dismiss)). |
 | `expect` | Mapping | No | Global safety checks (e.g. `username:` verification). |
 
 ---
@@ -307,6 +308,8 @@ The table below documents every configuration key available in Proofsheet manife
 |---|---|---|---|
 | `viewport` | `[width, height]` | `[1440, 900]` | Initial browser window and viewport dimensions in pixels. |
 | `output_dir` | String | `"screenshots"` | Directory where captured screenshots, fetched images, and compositions are written. Resolved relative to working directory. |
+| `scale` | Number | `1` | Device pixel ratio. A 1440px viewport at scale `2` captures 2880px wide. |
+| `format` | String | `"png"` | Screenshot format: `png` or `webp`. |
 
 ---
 
@@ -332,6 +335,17 @@ The table below documents every configuration key available in Proofsheet manife
 
 ---
 
+### `dismiss`
+
+| Key | Type | Required | Description |
+|---|---|---|---|
+| `selector` | String | Yes | CSS selector of the banner. Nothing happens if it is not showing once the page has loaded. |
+| `button` | String | Yes | Text, value, or ID of the button inside the banner that closes it. |
+
+The banner is dismissed once per browser, so the site has to remember the choice, usually in a cookie.
+
+---
+
 ### `shots.<name>`
 
 | Key | Type | Required | Description |
@@ -339,10 +353,47 @@ The table below documents every configuration key available in Proofsheet manife
 | `path` | String | Yes | Path to visit. May contain `%{target}` tokens. |
 | `wait_for` | String | No | CSS selector that must appear on the page before capturing. |
 | `click` | String | No | CSS selector of an element to click before taking the screenshot. |
+| `clicked_wait_for` | String | No | Selector to wait for after clicking, such as a panel the click opens. |
+| `hover` | String | No | CSS selector of an element to hover over just before taking the screenshot, after any `clip` element has been scrolled into view. |
+| `hovered_wait_for` | String | No | Selector to wait for after hovering, such as a tooltip. |
+| `steps` | List | No | Key presses, typing, and waits run in order after `click` and before scrolling (see [Steps](#steps)). |
+| `scroll_to` | String | No | CSS selector of an element to scroll to the top of the page before capturing. A `clip` element is still scrolled into view if it is not already visible. |
+| `scroll_by` | Integer | No | Pixels to scroll the page down (negative scrolls up) before capturing, after any `scroll_to`. |
+| `frame` | String | No | CSS selector of an iframe to scroll with `frame_scroll_to` or `frame_scroll_by`. |
+| `frame_scroll_to` | String | No | CSS selector of an element inside `frame` to scroll to the top of the frame before capturing. |
+| `frame_scroll_by` | Integer | No | Pixels to scroll `frame` down (negative scrolls up) before capturing, after any `frame_scroll_to`. |
 | `clip` | Mapping | No | Crop the screenshot to an element bounding box (see [Clip](#clip)). |
 | `expect` | Mapping | No | Verify text presence: `{ selector: "...", text: "..." }`. |
 | `path_script` | String | No | JavaScript expression evaluated in the browser returning a relative path. Useful for dynamic URLs. |
 | `resolved_wait_for` | String | No | Selector to wait for after navigating to the path returned by `path_script`. |
+| `viewport` | `[width, height]` | No | Overrides `defaults.viewport`. Shots with a different viewport or scale are taken in their own browser session. |
+| `scale` | Number | No | Overrides `defaults.scale`. Clips are measured in CSS pixels and cropped in device pixels. |
+| `format` | String | No | Overrides `defaults.format`. |
+| `quality` | Integer | No | Encoder quality from 1 to 100, for `webp`. |
+| `output_dir` | String | No | Overrides `defaults.output_dir` for this shot. Compositions find the shot there. |
+
+---
+
+### `steps`
+
+Each step is a mapping with exactly one of these keys, run in the order listed:
+
+| Key | Value | Description |
+|---|---|---|
+| `click` | String | CSS selector of an element to click. |
+| `focus` | String | CSS selector of an element to focus, such as a field to `press` or `type` into. |
+| `press` | String | A key or combination sent to the focused element, such as `cmd+k`, `ctrl+shift+p`, `enter`, `escape`, or `down`. Modifiers are `cmd`/`meta`, `ctrl`/`control`, `alt`/`option`, and `shift`. |
+| `type` | String or Mapping | Text typed into the focused element, or `{ into: "selector", text: "..." }` to type into a field. |
+| `wait_for` | String | CSS selector that must appear before the next step. |
+
+```yaml
+shots:
+  search:
+    path: "/libraries/swt/4.39/org/eclipse/swt/widgets/Button.html"
+    steps:
+      - press: "cmd+k"
+      - type: "Button"
+```
 
 ---
 
@@ -353,6 +404,7 @@ The table below documents every configuration key available in Proofsheet manife
 | `selector` | String | Required | CSS selector of the element to measure and clip to. |
 | `padding` | Integer | `0` | Padding in pixels added around the element's bounding rect. |
 | `full_width` | Boolean | `false` | When `true`, clips vertically to the element while spanning the full viewport width. |
+| `max_height` | Integer | None | Keeps only the top of a taller element, in CSS pixels. |
 
 ---
 

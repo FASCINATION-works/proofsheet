@@ -30,6 +30,85 @@ RSpec.describe Proofsheet::Manifest do
     expect(shot.expectation).to have_attributes(selector: ".account", text: "Example Co")
   end
 
+  it "reads the click, hover and scroll interactions" do
+    subject = manifest("shots" => { "chart" => {
+                         "path" => "/report", "click" => ".tab", "clicked_wait_for" => ".panel",
+                         "hover" => ".bar", "hovered_wait_for" => ".tooltip", "scroll_to" => "#pricing",
+                         "scroll_by" => -40, "frame" => "iframe", "frame_scroll_to" => "#seo",
+                         "frame_scroll_by" => 120
+                       } })
+
+    expect(subject.shot("chart")).to have_attributes(click: ".tab", clicked_wait_for: ".panel",
+                                                     hover: ".bar", hovered_wait_for: ".tooltip",
+                                                     scroll_to: "#pricing", scroll_by: -40, frame: "iframe",
+                                                     frame_scroll_to: "#seo", frame_scroll_by: 120)
+  end
+
+  it "reads steps in order" do
+    subject = manifest("shots" => { "search" => { "path" => "/", "steps" => [
+                         { "press" => "cmd+k" }, { "type" => "Button" }, { "wait_for" => ".results" },
+                         { "type" => { "into" => "#q", "text" => "Label" } }
+                       ] } })
+
+    expect(subject.shot("search").steps.map(&:to_h)).to eq([
+                                                             { action: "press", value: "cmd+k", into: nil },
+                                                             { action: "type", value: "Button", into: nil },
+                                                             { action: "wait_for", value: ".results", into: nil },
+                                                             { action: "type", value: "Label", into: "#q" }
+                                                           ])
+    expect(manifest.shot("plain").steps).to eq([])
+  end
+
+  it "refuses a step that is not exactly one known action" do
+    subject = manifest("shots" => { "search" => { "path" => "/", "steps" => [{ "press" => "a", "type" => "b" }] } })
+
+    expect { subject.shot("search") }.to raise_error(Proofsheet::Error, /search: each step must be exactly one of/)
+  end
+
+  it "reads a clip's maximum height" do
+    subject = manifest("shots" => { "tall" => { "path" => "/",
+                                                "clip" => { "selector" => "main", "max_height" => 700 } } })
+
+    expect(subject.shot("tall").clip).to have_attributes(max_height: 700)
+  end
+
+  it "takes a shot's viewport, scale, format and output directory from the defaults, as a 1x png" do
+    expect(manifest.shot("plain")).to have_attributes(viewport: [1280, 800], scale: 1, format: "png",
+                                                      quality: nil, output_dir: "docs/images",
+                                                      filename: "plain.png")
+  end
+
+  it "lets a shot override its output settings" do
+    subject = manifest("shots" => { "hero" => {
+                         "path" => "/", "viewport" => [412, 1200], "scale" => 2, "format" => "webp",
+                         "quality" => 75, "output_dir" => "marketing"
+                       } })
+
+    expect(subject.shot("hero")).to have_attributes(viewport: [412, 1200], scale: 2, format: "webp", quality: 75,
+                                                    output_dir: "marketing", filename: "hero.webp")
+  end
+
+  it "refuses an unknown format" do
+    subject = manifest("shots" => { "hero" => { "path" => "/", "format" => "gif" } })
+
+    expect { subject.shot("hero") }.to raise_error(Proofsheet::Error, /hero: unknown format "gif"/)
+  end
+
+  it "finds a shot layer where that shot is written" do
+    subject = manifest("shots" => { "hero" => { "path" => "/", "format" => "webp", "output_dir" => "marketing" } })
+    layer = Proofsheet::CompositionConfig::Layer.new(shot: "hero", image: nil, x: 0, y: 0, crop: nil, width: nil,
+                                                     radius: nil, rotate: nil, shadow: nil)
+
+    expect(subject.layer_path(layer)).to eq("marketing/hero.webp")
+  end
+
+  it "reads the banner to dismiss" do
+    subject = manifest("dismiss" => { "selector" => ".consent-banner", "button" => "No thanks" })
+
+    expect(subject.dismiss).to have_attributes(selector: ".consent-banner", button: "No thanks")
+    expect(manifest.dismiss).to be_nil
+  end
+
   it "substitutes targets into paths" do
     subject = manifest
 

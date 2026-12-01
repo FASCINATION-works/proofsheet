@@ -32,13 +32,29 @@ module Proofsheet
       [shots.map { |name| @manifest.shot(name) }, images.map { |name| @manifest.image(name) }]
     end
 
+    # One browser per viewport and scale. Page images use the default session, since the
+    # viewport and scale decide which source a responsive <img> selects.
     def browse(shots, pages, username, password)
-      return if shots.empty? && pages.empty?
+      default = [@manifest.viewport, @manifest.scale]
+      sessions(shots, pages, default).each do |(viewport, scale), group|
+        open_browser(viewport, scale, username, password)
+        group.each { |shot| capture_shot(shot) }
+        pages.each { |image| download_page_image(image) } if [viewport, scale] == default
+      end
+    end
 
-      @browser = @browser_class.new(host: @host, viewport: @manifest.viewport).start
+    def sessions(shots, pages, default)
+      shots.group_by { |shot| [shot.viewport, shot.scale] }.tap do |groups|
+        groups[default] ||= [] if pages.any?
+      end
+    end
+
+    def open_browser(viewport, scale, username, password)
+      @browser&.quit
+      @browser = @browser_class.new(host: @host, viewport: viewport, scale: scale).start
       sign_in(username, password) if @manifest.login
-      shots.each { |shot| capture_shot(shot) }
-      pages.each { |image| download_page_image(image) }
+      dismiss = @manifest.dismiss
+      @browser.dismiss(dismiss.selector, dismiss.button) if dismiss
     end
 
     def download(image, url = image.url)
@@ -81,8 +97,27 @@ module Proofsheet
       @browser.visit(@manifest.path_for(shot), wait_for: shot.wait_for)
       verify(shot.expectation, shot.name) if shot.expectation
       resolve_path(shot) if shot.path_script
-      @browser.click(shot.click) if shot.click
-      write(shot, image_for(shot))
+      interact(shot)
+      write(shot, ShotImage.new(@browser, out: @out).call(shot), shot.output_dir)
+    end
+
+    def interact(shot)
+      @browser.click(shot.click, wait_for: shot.clicked_wait_for) if shot.click
+      shot.steps.each { |step| run(step) }
+      @browser.scroll(to: shot.scroll_to, by: shot.scroll_by) if shot.scroll_to || shot.scroll_by
+      return unless shot.frame_scroll_to || shot.frame_scroll_by
+
+      @browser.scroll_frame(shot.frame, to: shot.frame_scroll_to, by: shot.frame_scroll_by)
+    end
+
+    def run(step)
+      case step.action
+      when "click" then @browser.click(step.value)
+      when "focus" then @browser.focus(step.value)
+      when "press" then @browser.press(step.value)
+      when "type" then @browser.type(step.value, into: step.into)
+      when "wait_for" then @browser.wait_for(step.value)
+      end
     end
 
     def resolve_path(shot)
@@ -98,42 +133,10 @@ module Proofsheet
       raise Error, "#{context}: #{@browser.current_path} does not show #{expectation.text.inspect}"
     end
 
-    def image_for(shot)
-      return @browser.screenshot_png unless shot.clip?
-
-      rect = @browser.rect_for(shot.clip.selector, margin: shot.clip.padding)
-      require "vips"
-      image = Vips::Image.new_from_buffer(@browser.screenshot_png, "")
-      verify_scale(image)
-      crop(image, clip_for(shot, rect, image))
-    end
-
-    def crop(image, clip)
-      @out.puts "  cropped to #{clip}"
-      image.crop(clip.left, clip.top, clip.width, clip.height).write_to_buffer(".png")
-    end
-
-    def clip_for(shot, rect, image)
-      if rect["height"] > image.height
-        raise Error, "#{shot.name}: #{shot.clip.selector} is #{rect["height"].ceil}px tall, " \
-                     "taller than the #{image.height}px viewport"
-      end
-
-      Clip.from_rect(rect, image_width: image.width, image_height: image.height,
-                           full_width: shot.clip.full_width, padding: shot.clip.padding)
-    end
-
-    def verify_scale(image)
-      width = @manifest.viewport.first
-      return if image.width == width
-
-      raise Error, "captured #{image.width}px wide but the viewport is #{width}px"
-    end
-
-    def write(shot, png)
-      path = @root.join(@manifest.output_dir, shot.filename)
+    def write(item, data, dir = @manifest.output_dir)
+      path = @root.join(dir, item.filename)
       FileUtils.mkdir_p(path.dirname)
-      path.binwrite(png)
+      path.binwrite(data)
       @out.puts "  wrote #{path.relative_path_from(@root)}"
     end
   end
