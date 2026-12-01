@@ -110,12 +110,15 @@ RSpec.describe Proofsheet::Capturer do
   it "runs steps in order after clicking and before scrolling" do
     subject = manifest("shots" => { "search" => {
                          "path" => "/", "click" => "#menu", "scroll_by" => 10, "steps" => [
-                           { "press" => "cmd+k" }, { "type" => { "into" => "#q", "text" => "Button" } },
+                           { "click" => "#tab" }, { "focus" => "#q" }, { "press" => "cmd+k" },
+                           { "type" => { "into" => "#q", "text" => "Button" } },
                            { "wait_for" => ".results" }
                          ]
                        } })
 
-    expect(browser).to receive(:click).ordered
+    expect(browser).to receive(:click).with("#menu", wait_for: nil).ordered
+    expect(browser).to receive(:click).with("#tab").ordered
+    expect(browser).to receive(:focus).with("#q").ordered
     expect(browser).to receive(:press).with("cmd+k").ordered
     expect(browser).to receive(:type).with("Button", into: "#q").ordered
     expect(browser).to receive(:wait_for).with(".results").ordered

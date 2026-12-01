@@ -5,7 +5,7 @@
 - Add `clicked_wait_for` to wait for what a `click` reveals
 - Add `max_height` to clips to keep only the top of a tall element
 - Add `scale` and `format` (`png` or `webp`) defaults, which a shot can override along with `viewport`, `quality`, and `output_dir`
-- Add `steps` to press key combinations, type into fields, and wait for selectors in order before a shot is taken
+- Add `steps` to click and focus elements, press key combinations, type into fields, and wait for selectors in order before a shot is taken
 - Add `dismiss` to close a banner, such as a cookie consent banner, after each browser opens
 
 ## [0.3.0] - 2026-11-30

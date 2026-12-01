@@ -6,7 +6,7 @@ module Proofsheet
     OPTIONAL = %w[wait_for click clicked_wait_for hover hovered_wait_for scroll_to scroll_by frame
                   frame_scroll_to frame_scroll_by path_script resolved_wait_for quality].freeze
     OUTPUT_SETTINGS = %w[viewport scale format output_dir].freeze
-    STEP_ACTIONS = %w[press type wait_for].freeze
+    STEP_ACTIONS = %w[click focus press type wait_for].freeze
 
     ClipSpec = Data.define(:selector, :full_width, :padding, :max_height)
     Expectation = Data.define(:selector, :text)
@@ -70,7 +70,7 @@ module Proofsheet
       Array(raw).map { |step| step(name, step) }
     end
 
-    # A step is a one-key mapping: press, wait_for, or type (text, or { into:, text: }).
+    # A step is a one-key mapping: click, focus, press, wait_for, or type (text, or { into:, text: }).
     def step(name, raw)
       action, value = raw.first if raw.is_a?(Hash) && raw.size == 1
       unless STEP_ACTIONS.include?(action)

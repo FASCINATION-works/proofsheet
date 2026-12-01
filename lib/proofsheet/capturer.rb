@@ -112,6 +112,8 @@ module Proofsheet
 
     def run(step)
       case step.action
+      when "click" then @browser.click(step.value)
+      when "focus" then @browser.focus(step.value)
       when "press" then @browser.press(step.value)
       when "type" then @browser.type(step.value, into: step.into)
       when "wait_for" then @browser.wait_for(step.value)

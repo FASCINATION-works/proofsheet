@@ -74,6 +74,11 @@ module Proofsheet
       sleep SETTLE_TIME
     end
 
+    def focus(selector)
+      @session.find(selector).execute_script("this.focus()")
+      sleep SETTLE_TIME
+    end
+
     def press(combo)
       @session.send_keys(Keys.parse(combo))
       sleep SETTLE_TIME

@@ -380,6 +380,8 @@ Each step is a mapping with exactly one of these keys, run in the order listed:
 
 | Key | Value | Description |
 |---|---|---|
+| `click` | String | CSS selector of an element to click. |
+| `focus` | String | CSS selector of an element to focus, such as a field to `press` or `type` into. |
 | `press` | String | A key or combination sent to the focused element, such as `cmd+k`, `ctrl+shift+p`, `enter`, `escape`, or `down`. Modifiers are `cmd`/`meta`, `ctrl`/`control`, `alt`/`option`, and `shift`. |
 | `type` | String or Mapping | Text typed into the focused element, or `{ into: "selector", text: "..." }` to type into a field. |
 | `wait_for` | String | CSS selector that must appear before the next step. |

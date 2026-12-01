@@ -72,6 +72,16 @@ RSpec.describe Proofsheet::Browser do
     expect(session).to have_received(:send_keys).with([:meta, "k"])
   end
 
+  it "focuses an element" do
+    allow(session).to receive(:find).with("#q").and_return(node)
+    allow(node).to receive(:execute_script)
+    allow(browser).to receive(:sleep)
+
+    browser.focus("#q")
+
+    expect(node).to have_received(:execute_script).with("this.focus()")
+  end
+
   it "types into a field" do
     allow(session).to receive(:find).with("#q").and_return(node)
     allow(node).to receive(:send_keys)
