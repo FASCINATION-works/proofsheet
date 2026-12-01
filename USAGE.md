@@ -356,6 +356,7 @@ The banner is dismissed once per browser, so the site has to remember the choice
 | `clicked_wait_for` | String | No | Selector to wait for after clicking, such as a panel the click opens. |
 | `hover` | String | No | CSS selector of an element to hover over just before taking the screenshot, after any `clip` element has been scrolled into view. |
 | `hovered_wait_for` | String | No | Selector to wait for after hovering, such as a tooltip. |
+| `steps` | List | No | Key presses, typing, and waits run in order after `click` and before scrolling (see [Steps](#steps)). |
 | `scroll_to` | String | No | CSS selector of an element to scroll to the top of the page before capturing. A `clip` element is still scrolled into view if it is not already visible. |
 | `scroll_by` | Integer | No | Pixels to scroll the page down (negative scrolls up) before capturing, after any `scroll_to`. |
 | `frame` | String | No | CSS selector of an iframe to scroll with `frame_scroll_to` or `frame_scroll_by`. |
@@ -370,6 +371,27 @@ The banner is dismissed once per browser, so the site has to remember the choice
 | `format` | String | No | Overrides `defaults.format`. |
 | `quality` | Integer | No | Encoder quality from 1 to 100, for `webp`. |
 | `output_dir` | String | No | Overrides `defaults.output_dir` for this shot. Compositions find the shot there. |
+
+---
+
+### `steps`
+
+Each step is a mapping with exactly one of these keys, run in the order listed:
+
+| Key | Value | Description |
+|---|---|---|
+| `press` | String | A key or combination sent to the focused element, such as `cmd+k`, `ctrl+shift+p`, `enter`, `escape`, or `down`. Modifiers are `cmd`/`meta`, `ctrl`/`control`, `alt`/`option`, and `shift`. |
+| `type` | String or Mapping | Text typed into the focused element, or `{ into: "selector", text: "..." }` to type into a field. |
+| `wait_for` | String | CSS selector that must appear before the next step. |
+
+```yaml
+shots:
+  search:
+    path: "/libraries/swt/4.39/org/eclipse/swt/widgets/Button.html"
+    steps:
+      - press: "cmd+k"
+      - type: "Button"
+```
 
 ---
 

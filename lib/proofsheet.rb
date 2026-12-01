@@ -7,6 +7,8 @@ module Proofsheet
   end
 end
 
+require_relative "proofsheet/keys"
+require_relative "proofsheet/scripts"
 require_relative "proofsheet/browser"
 require_relative "proofsheet/clip"
 require_relative "proofsheet/credentials"

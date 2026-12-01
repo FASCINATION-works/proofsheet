@@ -6,13 +6,16 @@ module Proofsheet
     OPTIONAL = %w[wait_for click clicked_wait_for hover hovered_wait_for scroll_to scroll_by frame
                   frame_scroll_to frame_scroll_by path_script resolved_wait_for quality].freeze
     OUTPUT_SETTINGS = %w[viewport scale format output_dir].freeze
+    STEP_ACTIONS = %w[press type wait_for].freeze
 
     ClipSpec = Data.define(:selector, :full_width, :padding, :max_height)
     Expectation = Data.define(:selector, :text)
+    Step = Data.define(:action, :value, :into)
 
     Shot = Data.define(:name, :path_template, :wait_for, :click, :clicked_wait_for, :hover, :hovered_wait_for,
                        :scroll_to, :scroll_by, :frame, :frame_scroll_to, :frame_scroll_by, :clip, :expectation,
-                       :path_script, :resolved_wait_for, :viewport, :scale, :format, :quality, :output_dir) do
+                       :steps, :path_script, :resolved_wait_for, :viewport, :scale, :format, :quality,
+                       :output_dir) do
       def clip?
         !clip.nil?
       end
@@ -45,7 +48,7 @@ module Proofsheet
 
       Shot.new(name: name, path_template: raw.fetch("path"), **optional(raw),
                clip: clip_spec(raw["clip"]), expectation: self.class.expectation(raw["expect"]),
-               **output_settings(name, raw))
+               steps: steps(name, raw["steps"]), **output_settings(name, raw))
     rescue KeyError => e
       raise Error, "#{name}: #{e.message} in #{@path}"
     end
@@ -61,6 +64,22 @@ module Proofsheet
       return settings if FORMATS.include?(settings[:format])
 
       raise Error, "#{name}: unknown format #{settings[:format].inspect} — use one of #{FORMATS.join(", ")}"
+    end
+
+    def steps(name, raw)
+      Array(raw).map { |step| step(name, step) }
+    end
+
+    # A step is a one-key mapping: press, wait_for, or type (text, or { into:, text: }).
+    def step(name, raw)
+      action, value = raw.first if raw.is_a?(Hash) && raw.size == 1
+      unless STEP_ACTIONS.include?(action)
+        raise Error, "#{name}: each step must be exactly one of #{STEP_ACTIONS.join(", ")} in #{@path}"
+      end
+
+      return Step.new(action: action, value: value, into: nil) unless value.is_a?(Hash) && action == "type"
+
+      Step.new(action: action, value: value.fetch("text"), into: value.fetch("into"))
     end
 
     def clip_spec(raw)

@@ -44,6 +44,27 @@ RSpec.describe Proofsheet::Manifest do
                                                      frame_scroll_to: "#seo", frame_scroll_by: 120)
   end
 
+  it "reads steps in order" do
+    subject = manifest("shots" => { "search" => { "path" => "/", "steps" => [
+                         { "press" => "cmd+k" }, { "type" => "Button" }, { "wait_for" => ".results" },
+                         { "type" => { "into" => "#q", "text" => "Label" } }
+                       ] } })
+
+    expect(subject.shot("search").steps.map(&:to_h)).to eq([
+                                                             { action: "press", value: "cmd+k", into: nil },
+                                                             { action: "type", value: "Button", into: nil },
+                                                             { action: "wait_for", value: ".results", into: nil },
+                                                             { action: "type", value: "Label", into: "#q" }
+                                                           ])
+    expect(manifest.shot("plain").steps).to eq([])
+  end
+
+  it "refuses a step that is not exactly one known action" do
+    subject = manifest("shots" => { "search" => { "path" => "/", "steps" => [{ "press" => "a", "type" => "b" }] } })
+
+    expect { subject.shot("search") }.to raise_error(Proofsheet::Error, /search: each step must be exactly one of/)
+  end
+
   it "reads a clip's maximum height" do
     subject = manifest("shots" => { "tall" => { "path" => "/",
                                                 "clip" => { "selector" => "main", "max_height" => 700 } } })

@@ -63,6 +63,25 @@ RSpec.describe Proofsheet::Browser do
       .with("window.scrollBy({top: arguments[0], behavior: 'instant'})", -100)
   end
 
+  it "presses a key combination on the focused element" do
+    allow(session).to receive(:send_keys)
+    allow(browser).to receive(:sleep)
+
+    browser.press("cmd+k")
+
+    expect(session).to have_received(:send_keys).with([:meta, "k"])
+  end
+
+  it "types into a field" do
+    allow(session).to receive(:find).with("#q").and_return(node)
+    allow(node).to receive(:send_keys)
+    allow(browser).to receive(:sleep)
+
+    browser.type("Button", into: "#q")
+
+    expect(node).to have_received(:send_keys).with("Button")
+  end
+
   it "refuses an image without a source" do
     allow(node).to receive(:tag_name).and_return("img")
     allow(session).to receive(:evaluate_script).and_return("")

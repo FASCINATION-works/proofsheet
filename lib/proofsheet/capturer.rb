@@ -103,10 +103,19 @@ module Proofsheet
 
     def interact(shot)
       @browser.click(shot.click, wait_for: shot.clicked_wait_for) if shot.click
+      shot.steps.each { |step| run(step) }
       @browser.scroll(to: shot.scroll_to, by: shot.scroll_by) if shot.scroll_to || shot.scroll_by
       return unless shot.frame_scroll_to || shot.frame_scroll_by
 
       @browser.scroll_frame(shot.frame, to: shot.frame_scroll_to, by: shot.frame_scroll_by)
+    end
+
+    def run(step)
+      case step.action
+      when "press" then @browser.press(step.value)
+      when "type" then @browser.type(step.value, into: step.into)
+      when "wait_for" then @browser.wait_for(step.value)
+      end
     end
 
     def resolve_path(shot)

@@ -107,6 +107,26 @@ RSpec.describe Proofsheet::Capturer do
     end
   end
 
+  it "runs steps in order after clicking and before scrolling" do
+    subject = manifest("shots" => { "search" => {
+                         "path" => "/", "click" => "#menu", "scroll_by" => 10, "steps" => [
+                           { "press" => "cmd+k" }, { "type" => { "into" => "#q", "text" => "Button" } },
+                           { "wait_for" => ".results" }
+                         ]
+                       } })
+
+    expect(browser).to receive(:click).ordered
+    expect(browser).to receive(:press).with("cmd+k").ordered
+    expect(browser).to receive(:type).with("Button", into: "#q").ordered
+    expect(browser).to receive(:wait_for).with(".results").ordered
+    expect(browser).to receive(:scroll).ordered
+
+    Dir.mktmpdir do |dir|
+      described_class.new(manifest: subject, host: "https://example.test", root: dir,
+                          browser_class: browser_class, out: StringIO.new).capture
+    end
+  end
+
   it "scrolls the page to its target before capturing" do
     subject = manifest("shots" => { "pricing" => { "path" => "/", "scroll_to" => "#pricing" } })
 
